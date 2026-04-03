@@ -1,0 +1,3469 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ledger — Finance Dashboard</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <style>
+      :root {
+        --bg0: #06080f;
+        --bg1: #0b0f1c;
+        --bg2: #101525;
+        --bg3: #161d2e;
+        --bg4: #1d2640;
+        --bdr: rgba(255, 255, 255, 0.07);
+        --bdr2: rgba(255, 255, 255, 0.13);
+        --cyan: #00d4ff;
+        --violet: #7c5cfc;
+        --v2: #a78bfa;
+        --grn: #10d98a;
+        --red: #ff4d6d;
+        --amb: #fbbf24;
+        --blu: #3b82f6;
+        --t0: #eef2ff;
+        --t1: #8b96b8;
+        --t2: #4a5370;
+        --font: 'Outfit', sans-serif;
+        --mono: 'JetBrains Mono', monospace;
+        --r: 12px;
+        --rs: 8px;
+        --rl: 16px;
+        --sw: 256px;
+        --th: 60px;
+        --tr: 0.18s ease;
+      }
+      [data-theme='light'] {
+        --bg0: #f0f2fa;
+        --bg1: #f7f8fd;
+        --bg2: #ffffff;
+        --bg3: #eef0f8;
+        --bg4: #e4e8f5;
+        --bdr: rgba(0, 0, 0, 0.07);
+        --bdr2: rgba(0, 0, 0, 0.13);
+        --cyan: #0099cc;
+        --violet: #6d48e8;
+        --v2: #7c5cfc;
+        --t0: #0a0d1a;
+        --t1: #4a5370;
+        --t2: #9aa5c0;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        height: 100%;
+        font-family: var(--font);
+        font-size: 14px;
+        line-height: 1.5;
+        background: var(--bg0);
+        color: var(--t0);
+        overflow: hidden;
+      }
+
+      /* LAYOUT */
+      .shell {
+        display: flex;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      /* SIDEBAR */
+      .sidebar {
+        width: var(--sw);
+        min-width: var(--sw);
+        background: var(--bg1);
+        border-right: 1px solid var(--bdr);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        z-index: 200;
+      }
+      .sb-top {
+        padding: 20px;
+        border-bottom: 1px solid var(--bdr);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .sb-logo-ic {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        flex-shrink: 0;
+        background: linear-gradient(135deg, var(--violet), var(--cyan));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .sb-logo-ic svg {
+        width: 18px;
+        height: 18px;
+      }
+      .sb-brand {
+        font-size: 17px;
+        font-weight: 800;
+        letter-spacing: -0.3px;
+      }
+      .sb-brand span {
+        background: linear-gradient(90deg, var(--cyan), var(--v2));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .sb-tag {
+        font-size: 10px;
+        color: var(--t2);
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        margin-top: 1px;
+      }
+      .sb-nav {
+        flex: 1;
+        padding: 14px 10px;
+        overflow-y: auto;
+      }
+      .sb-sec {
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--t2);
+        padding: 10px 12px 5px;
+        display: block;
+      }
+      .nl {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 12px;
+        border-radius: var(--rs);
+        cursor: pointer;
+        color: var(--t1);
+        font-size: 13.5px;
+        font-weight: 500;
+        transition: all var(--tr);
+        margin-bottom: 2px;
+        border: 1px solid transparent;
+        position: relative;
+        user-select: none;
+      }
+      .nl svg {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+      }
+      .nl:hover {
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--t0);
+      }
+      .nl.on {
+        background: linear-gradient(
+          90deg,
+          rgba(0, 212, 255, 0.09),
+          rgba(124, 92, 252, 0.07)
+        );
+        color: var(--cyan);
+        border-color: rgba(0, 212, 255, 0.18);
+      }
+      .nl.on::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 5px;
+        bottom: 5px;
+        width: 3px;
+        border-radius: 2px;
+        background: linear-gradient(180deg, var(--cyan), var(--violet));
+      }
+      .nb {
+        margin-left: auto;
+        font-size: 10px;
+        font-weight: 700;
+        background: var(--violet);
+        color: #fff;
+        padding: 1px 7px;
+        border-radius: 20px;
+      }
+      .sb-foot {
+        padding: 14px;
+        border-top: 1px solid var(--bdr);
+      }
+      .role-box {
+        background: var(--bg3);
+        border: 1px solid var(--bdr);
+        border-radius: var(--rs);
+        padding: 12px;
+        margin-bottom: 10px;
+      }
+      .rl-lbl {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--t2);
+        margin-bottom: 7px;
+        display: block;
+      }
+      .rl-sel {
+        width: 100%;
+        background: var(--bg2);
+        border: 1px solid var(--bdr);
+        color: var(--t0);
+        padding: 8px 10px;
+        border-radius: var(--rs);
+        font-family: var(--font);
+        font-size: 13px;
+        cursor: pointer;
+        outline: none;
+        transition: border-color var(--tr);
+      }
+      .rl-sel:focus {
+        border-color: var(--cyan);
+      }
+      .rl-pill {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 10px;
+        border-radius: var(--rs);
+        font-size: 12px;
+        font-weight: 600;
+        margin-top: 8px;
+      }
+      .rl-pill svg {
+        width: 13px;
+        height: 13px;
+        flex-shrink: 0;
+      }
+      .rl-admin {
+        background: rgba(124, 92, 252, 0.15);
+        color: var(--v2);
+        border: 1px solid rgba(124, 92, 252, 0.25);
+      }
+      .rl-viewer {
+        background: rgba(59, 130, 246, 0.12);
+        color: #60a5fa;
+        border: 1px solid rgba(59, 130, 246, 0.2);
+      }
+      .sb-ver {
+        font-size: 11px;
+        color: var(--t2);
+        text-align: center;
+      }
+
+      /* MAIN */
+      .main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        min-width: 0;
+      }
+      .topbar {
+        height: var(--th);
+        min-height: var(--th);
+        background: var(--bg1);
+        border-bottom: 1px solid var(--bdr);
+        display: flex;
+        align-items: center;
+        padding: 0 24px;
+        gap: 12px;
+        z-index: 10;
+      }
+      .tb-ham {
+        display: none;
+        width: 34px;
+        height: 34px;
+        border-radius: var(--rs);
+        border: 1px solid var(--bdr);
+        background: transparent;
+        color: var(--t1);
+        cursor: pointer;
+        align-items: center;
+        justify-content: center;
+        transition: all var(--tr);
+        flex-shrink: 0;
+      }
+      .tb-ham svg {
+        width: 18px;
+        height: 18px;
+      }
+      .tb-ham:hover {
+        background: var(--bg3);
+        color: var(--t0);
+        border-color: var(--bdr2);
+      }
+      .tb-ttl {
+        flex: 1;
+        font-size: 16px;
+        font-weight: 700;
+      }
+      .tb-sub {
+        font-size: 12px;
+        color: var(--t2);
+        margin-left: 4px;
+        font-weight: 400;
+      }
+      .tb-acts {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      /* BUTTONS */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 15px;
+        border-radius: var(--rs);
+        font-size: 13px;
+        font-family: var(--font);
+        font-weight: 600;
+        cursor: pointer;
+        transition: all var(--tr);
+        border: 1px solid transparent;
+        white-space: nowrap;
+      }
+      .btn svg {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+      }
+      .btn-p {
+        background: linear-gradient(135deg, var(--violet), var(--cyan));
+        color: #fff;
+        border: none;
+        box-shadow: 0 4px 18px rgba(124, 92, 252, 0.35);
+      }
+      .btn-p:hover {
+        filter: brightness(1.1);
+        transform: translateY(-1px);
+        box-shadow: 0 6px 24px rgba(124, 92, 252, 0.5);
+      }
+      .btn-g {
+        background: transparent;
+        color: var(--t1);
+        border-color: var(--bdr);
+      }
+      .btn-g:hover {
+        background: var(--bg3);
+        color: var(--t0);
+        border-color: var(--bdr2);
+      }
+      .ic-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: var(--rs);
+        border: 1px solid var(--bdr);
+        background: transparent;
+        color: var(--t1);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all var(--tr);
+      }
+      .ic-btn svg {
+        width: 16px;
+        height: 16px;
+      }
+      .ic-btn:hover {
+        background: var(--bg3);
+        color: var(--t0);
+        border-color: var(--bdr2);
+      }
+      .sm {
+        padding: 6px 12px;
+        font-size: 12px;
+      }
+      .btn-d {
+        background: rgba(255, 77, 109, 0.1);
+        color: var(--red);
+        border-color: rgba(255, 77, 109, 0.2);
+        padding: 5px 9px;
+        font-size: 11px;
+      }
+      .btn-d svg {
+        width: 12px;
+        height: 12px;
+      }
+      .btn-d:hover {
+        background: rgba(255, 77, 109, 0.2);
+      }
+
+      /* CONTENT */
+      .content {
+        flex: 1;
+        overflow-y: auto;
+        padding: 24px;
+        background: var(--bg0);
+      }
+      .page {
+        display: none;
+        animation: fu 0.25s ease;
+      }
+      .page.on {
+        display: block;
+      }
+      @keyframes fu {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      /* STAT CARDS */
+      .sg {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-bottom: 20px;
+      }
+      .sc {
+        background: var(--bg2);
+        border: 1px solid var(--bdr);
+        border-radius: var(--rl);
+        padding: 20px;
+        position: relative;
+        overflow: hidden;
+        transition: all var(--tr);
+        cursor: default;
+      }
+      .sc:hover {
+        border-color: var(--bdr2);
+        transform: translateY(-2px);
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
+      }
+      .sc-glow {
+        position: absolute;
+        top: -30px;
+        right: -30px;
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        opacity: 0.08;
+        pointer-events: none;
+      }
+      .sc-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: 14px;
+      }
+      .sc-ic {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .sc-ic svg {
+        width: 18px;
+        height: 18px;
+      }
+      .ic-c {
+        background: rgba(0, 212, 255, 0.12);
+        color: var(--cyan);
+      }
+      .ic-g {
+        background: rgba(16, 217, 138, 0.12);
+        color: var(--grn);
+      }
+      .ic-r {
+        background: rgba(255, 77, 109, 0.12);
+        color: var(--red);
+      }
+      .ic-v {
+        background: rgba(167, 139, 250, 0.12);
+        color: var(--v2);
+      }
+      .sc-lbl {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--t2);
+        margin-bottom: 5px;
+      }
+      .sc-val {
+        font-family: var(--mono);
+        font-size: 26px;
+        font-weight: 600;
+        letter-spacing: -1px;
+        margin-bottom: 5px;
+      }
+      .sc-dlt {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 11.5px;
+        font-weight: 600;
+      }
+      .sc-dlt svg {
+        width: 12px;
+        height: 12px;
+        flex-shrink: 0;
+      }
+      .up {
+        color: var(--grn);
+      }
+      .dn {
+        color: var(--red);
+      }
+      .nt {
+        color: var(--t2);
+      }
+      .sc-bar {
+        margin-top: 14px;
+        height: 3px;
+        background: var(--bdr);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+      .sc-bar-f {
+        height: 100%;
+        border-radius: 2px;
+        transition: width 1.1s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      /* CHARTS */
+      .g2 {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 16px;
+        margin-bottom: 20px;
+      }
+      .g2b {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-bottom: 20px;
+      }
+      .card {
+        background: var(--bg2);
+        border: 1px solid var(--bdr);
+        border-radius: var(--rl);
+        padding: 20px;
+        transition: border-color var(--tr);
+      }
+      .card:hover {
+        border-color: var(--bdr2);
+      }
+      .ch {
+        margin-bottom: 16px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+      }
+      .ct {
+        font-size: 14px;
+        font-weight: 700;
+        margin-bottom: 2px;
+      }
+      .cs {
+        font-size: 11.5px;
+        color: var(--t2);
+      }
+      .lgd {
+        display: flex;
+        gap: 14px;
+        margin-top: 10px;
+        flex-wrap: wrap;
+      }
+      .li {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11.5px;
+        color: var(--t1);
+      }
+      .ld {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+
+      /* SEC HDR */
+      .sh {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+      }
+      .st {
+        font-size: 14px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: var(--t0);
+      }
+      .st svg {
+        width: 15px;
+        height: 15px;
+        color: var(--cyan);
+      }
+
+      /* FILTER */
+      .fb {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+      }
+      .sw {
+        position: relative;
+        flex: 1;
+        min-width: 180px;
+      }
+      .sico {
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        pointer-events: none;
+        color: var(--t2);
+      }
+      .sico svg {
+        width: 15px;
+        height: 15px;
+      }
+      .si {
+        width: 100%;
+        background: var(--bg2);
+        border: 1px solid var(--bdr);
+        border-radius: var(--rs);
+        padding: 9px 12px 9px 33px;
+        color: var(--t0);
+        font-family: var(--font);
+        font-size: 13px;
+        outline: none;
+        transition: border-color var(--tr);
+      }
+      .si::placeholder {
+        color: var(--t2);
+      }
+      .si:focus {
+        border-color: var(--cyan);
+      }
+      .fs {
+        background: var(--bg2);
+        border: 1px solid var(--bdr);
+        color: var(--t0);
+        padding: 9px 12px;
+        border-radius: var(--rs);
+        font-family: var(--font);
+        font-size: 13px;
+        cursor: pointer;
+        outline: none;
+        transition: border-color var(--tr);
+      }
+      .fs:focus {
+        border-color: var(--cyan);
+      }
+
+      /* TABLE */
+      .tw {
+        background: var(--bg2);
+        border: 1px solid var(--bdr);
+        border-radius: var(--rl);
+        overflow: hidden;
+      }
+      .ts {
+        overflow-x: auto;
+      }
+      .tt {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      .tt thead tr {
+        background: var(--bg3);
+        border-bottom: 1px solid var(--bdr);
+      }
+      .tt thead th {
+        padding: 11px 16px;
+        text-align: left;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--t2);
+        cursor: pointer;
+        user-select: none;
+        white-space: nowrap;
+        transition: color var(--tr);
+      }
+      .tt thead th:hover {
+        color: var(--cyan);
+      }
+      .tt thead th.sorted {
+        color: var(--cyan);
+      }
+      .sa {
+        display: inline-flex;
+        vertical-align: middle;
+        margin-left: 3px;
+      }
+      .sa svg {
+        width: 10px;
+        height: 10px;
+      }
+      .tt tbody tr {
+        border-bottom: 1px solid var(--bdr);
+        transition: background var(--tr);
+      }
+      .tt tbody tr:last-child {
+        border-bottom: none;
+      }
+      .tt tbody tr:hover {
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .tt tbody td {
+        padding: 13px 16px;
+        font-size: 13px;
+        vertical-align: middle;
+      }
+      .td {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--t1);
+      }
+      .tn {
+        font-weight: 500;
+        color: var(--t0);
+      }
+      .ta {
+        font-family: var(--mono);
+        font-size: 13.5px;
+        font-weight: 600;
+        text-align: right;
+      }
+      .ti {
+        color: var(--grn);
+      }
+      .te {
+        color: var(--red);
+      }
+      .tf {
+        padding: 12px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-top: 1px solid var(--bdr);
+        background: var(--bg3);
+        font-size: 12px;
+        color: var(--t2);
+      }
+
+      /* BADGES */
+      .bdg {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 9px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .bdg svg {
+        width: 11px;
+        height: 11px;
+        flex-shrink: 0;
+      }
+      .bi {
+        background: rgba(16, 217, 138, 0.12);
+        color: var(--grn);
+      }
+      .be {
+        background: rgba(255, 77, 109, 0.12);
+        color: var(--red);
+      }
+      .cc {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 9px;
+        border-radius: 20px;
+        font-size: 11.5px;
+        font-weight: 500;
+      }
+      .cc svg {
+        width: 11px;
+        height: 11px;
+        flex-shrink: 0;
+      }
+
+      /* INSIGHTS */
+      .ig {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-bottom: 20px;
+      }
+      .inc {
+        background: var(--bg2);
+        border: 1px solid var(--bdr);
+        border-radius: var(--rl);
+        padding: 20px;
+        transition: all var(--tr);
+        position: relative;
+        overflow: hidden;
+      }
+      .inc::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--cyan), var(--violet));
+      }
+      .inc:hover {
+        border-color: var(--bdr2);
+        transform: translateY(-2px);
+      }
+      .in-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .in-lbl {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--t2);
+      }
+      .in-val {
+        font-size: 24px;
+        font-weight: 800;
+        font-family: var(--mono);
+        letter-spacing: -1px;
+        margin-bottom: 4px;
+      }
+      .in-dsc {
+        font-size: 12px;
+        color: var(--t1);
+        line-height: 1.6;
+      }
+
+      /* CAT BARS */
+      .cbs {
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+        margin-top: 4px;
+      }
+      .cbr {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .cbn {
+        font-size: 12px;
+        color: var(--t1);
+        width: 105px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        overflow: hidden;
+      }
+      .cbn svg {
+        width: 11px;
+        height: 11px;
+        flex-shrink: 0;
+      }
+      .cbt {
+        flex: 1;
+        height: 6px;
+        background: var(--bdr);
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      .cbf {
+        height: 100%;
+        border-radius: 3px;
+        transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .cbv {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--t1);
+        width: 65px;
+        text-align: right;
+        flex-shrink: 0;
+      }
+
+      /* HEATMAP */
+      .hm {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .hmc {
+        flex: 1;
+        min-width: 75px;
+        border-radius: var(--rs);
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .hmm {
+        font-size: 10px;
+        font-family: var(--mono);
+        color: rgba(255, 255, 255, 0.65);
+      }
+      .hmv {
+        font-size: 13px;
+        font-weight: 700;
+        font-family: var(--mono);
+        color: #fff;
+      }
+
+      /* MODAL */
+      .mo {
+        position: fixed;
+        inset: 0;
+        background: rgba(4, 7, 16, 0.88);
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+      }
+      .mo.open {
+        opacity: 1;
+        pointer-events: all;
+      }
+      .md {
+        background: var(--bg2);
+        border: 1px solid var(--bdr2);
+        border-radius: var(--rl);
+        padding: 28px;
+        width: 460px;
+        max-width: calc(100vw - 32px);
+        max-height: 90vh;
+        overflow-y: auto;
+        transform: scale(0.96) translateY(12px);
+        transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
+        position: relative;
+      }
+      .md::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--cyan), var(--violet));
+        border-radius: var(--rl) var(--rl) 0 0;
+      }
+      .mo.open .md {
+        transform: none;
+      }
+      .md-ttl {
+        font-size: 19px;
+        font-weight: 800;
+        margin-bottom: 22px;
+      }
+      .fg {
+        margin-bottom: 16px;
+      }
+      .fr {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .fl {
+        display: block;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--t2);
+        margin-bottom: 6px;
+      }
+      .fi,
+      .fsel {
+        width: 100%;
+        background: var(--bg3);
+        border: 1px solid var(--bdr);
+        border-radius: var(--rs);
+        padding: 10px 12px;
+        color: var(--t0);
+        font-family: var(--font);
+        font-size: 13px;
+        outline: none;
+        transition: border-color var(--tr);
+      }
+      .fi:focus,
+      .fsel:focus {
+        border-color: var(--cyan);
+        box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.08);
+      }
+      .ma {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+        margin-top: 24px;
+        padding-top: 20px;
+        border-top: 1px solid var(--bdr);
+      }
+
+      /* TOAST */
+      .ta {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 2000;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        pointer-events: none;
+      }
+      .toast {
+        background: var(--bg2);
+        border: 1px solid var(--bdr2);
+        border-radius: var(--rs);
+        padding: 11px 15px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--t0);
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+        animation:
+          tin 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+          tout 0.3s ease 2.7s forwards;
+        pointer-events: all;
+      }
+      .toast svg {
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+      }
+      .tok {
+        border-left: 3px solid var(--grn);
+      }
+      .tok svg {
+        color: var(--grn);
+      }
+      .terr {
+        border-left: 3px solid var(--red);
+      }
+      .terr svg {
+        color: var(--red);
+      }
+      .tinf {
+        border-left: 3px solid var(--cyan);
+      }
+      .tinf svg {
+        color: var(--cyan);
+      }
+      @keyframes tin {
+        from {
+          opacity: 0;
+          transform: translateX(16px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes tout {
+        to {
+          opacity: 0;
+          transform: translateY(-6px);
+        }
+      }
+
+      /* EMPTY */
+      .emp {
+        text-align: center;
+        padding: 52px 20px;
+        color: var(--t2);
+      }
+      .em-ic {
+        width: 52px;
+        height: 52px;
+        margin: 0 auto 12px;
+        background: var(--bg3);
+        border-radius: var(--r);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .em-ic svg {
+        width: 22px;
+        height: 22px;
+        color: var(--t2);
+      }
+      .em-t {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--t1);
+        margin-bottom: 4px;
+      }
+      .em-s {
+        font-size: 12.5px;
+      }
+
+      /* SCROLLBAR */
+      ::-webkit-scrollbar {
+        width: 5px;
+        height: 5px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: var(--bdr2);
+        border-radius: 3px;
+      }
+
+      /* SIDEBAR OVERLAY */
+      .sb-ov {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.55);
+        z-index: 199;
+      }
+
+      /* RESPONSIVE */
+      @media (max-width: 1120px) {
+        .sg {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .g2 {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 860px) {
+        .ig {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .g2b {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 768px) {
+        .sidebar {
+          position: fixed;
+          top: 0;
+          left: 0;
+          height: 100vh;
+          transform: translateX(-100%);
+        }
+        .sidebar.open {
+          transform: none;
+          box-shadow: 6px 0 32px rgba(0, 0, 0, 0.5);
+        }
+        .sb-ov.open {
+          display: block;
+        }
+        .tb-ham {
+          display: flex;
+        }
+        .content {
+          padding: 16px;
+        }
+        .topbar {
+          padding: 0 16px;
+          gap: 8px;
+        }
+        .sg {
+          gap: 12px;
+        }
+        .sc-val {
+          font-size: 22px;
+        }
+      }
+      @media (max-width: 540px) {
+        .sg {
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+        }
+        .ig {
+          grid-template-columns: 1fr;
+        }
+        .fr {
+          grid-template-columns: 1fr;
+        }
+        .sc {
+          padding: 16px;
+        }
+        .sc-val {
+          font-size: 20px;
+        }
+        .card {
+          padding: 16px;
+        }
+        .tb-sub {
+          display: none;
+        }
+        .btn-lbl {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- INLINE SVG SPRITE -->
+    <svg xmlns="http://www.w3.org/2000/svg" style="display: none">
+      <symbol
+        id="I-trendUp"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+        <polyline points="16 7 22 7 22 13" />
+      </symbol>
+      <symbol
+        id="I-trendDn"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <polyline points="22 17 13.5 8.5 8.5 13.5 2 7" />
+        <polyline points="16 17 22 17 22 11" />
+      </symbol>
+      <symbol
+        id="I-layout"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <rect x="3" y="3" width="7" height="7" />
+        <rect x="14" y="3" width="7" height="7" />
+        <rect x="14" y="14" width="7" height="7" />
+        <rect x="3" y="14" width="7" height="7" />
+      </symbol>
+      <symbol
+        id="I-arrows"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M7 16V4m0 0L3 8m4-4 4 4" />
+        <path d="M17 8v12m0 0 4-4m-4 4-4-4" />
+      </symbol>
+      <symbol
+        id="I-barChart"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <line x1="12" y1="20" x2="12" y2="10" />
+        <line x1="18" y1="20" x2="18" y2="4" />
+        <line x1="6" y1="20" x2="6" y2="16" />
+      </symbol>
+      <symbol
+        id="I-moon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+      </symbol>
+      <symbol
+        id="I-sun"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="12" cy="12" r="4" />
+        <line x1="12" y1="2" x2="12" y2="6" />
+        <line x1="12" y1="18" x2="12" y2="22" />
+        <line x1="4.93" y1="4.93" x2="7.76" y2="7.76" />
+        <line x1="16.24" y1="16.24" x2="19.07" y2="19.07" />
+        <line x1="2" y1="12" x2="6" y2="12" />
+        <line x1="18" y1="12" x2="22" y2="12" />
+        <line x1="4.93" y1="19.07" x2="7.76" y2="16.24" />
+        <line x1="16.24" y1="7.76" x2="19.07" y2="4.93" />
+      </symbol>
+      <symbol
+        id="I-download"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="7 10 12 15 17 10" />
+        <line x1="12" y1="15" x2="12" y2="3" />
+      </symbol>
+      <symbol
+        id="I-plus"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <line x1="12" y1="5" x2="12" y2="19" />
+        <line x1="5" y1="12" x2="19" y2="12" />
+      </symbol>
+      <symbol
+        id="I-menu"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <line x1="3" y1="6" x2="21" y2="6" />
+        <line x1="3" y1="12" x2="21" y2="12" />
+        <line x1="3" y1="18" x2="21" y2="18" />
+      </symbol>
+      <symbol
+        id="I-shield"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        <polyline points="9 12 11 14 15 10" />
+      </symbol>
+      <symbol
+        id="I-eye"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+        <circle cx="12" cy="12" r="3" />
+      </symbol>
+      <symbol
+        id="I-wallet"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M20 12V8H6a2 2 0 0 1-2-2c0-1.1.9-2 2-2h12v4" />
+        <path d="M4 6v12c0 1.1.9 2 2 2h14v-4" />
+        <circle cx="18" cy="12" r="2" />
+      </symbol>
+      <symbol
+        id="I-arrowDn"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <polyline points="8 12 12 16 16 12" />
+        <line x1="12" y1="8" x2="12" y2="16" />
+      </symbol>
+      <symbol
+        id="I-arrowUp"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <polyline points="16 12 12 8 8 12" />
+        <line x1="12" y1="16" x2="12" y2="8" />
+      </symbol>
+      <symbol
+        id="I-piggy"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M19 7c0-1.1-.9-2-2-2h-1V4a2 2 0 0 0-4 0v1H9C6.24 5 4 7.24 4 10v4c0 2.76 2.24 5 5 5h6c2.76 0 5-2.24 5-5v-1h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1z"
+        />
+        <circle cx="9" cy="12" r="1" />
+      </symbol>
+      <symbol
+        id="I-clock"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <polyline points="12 6 12 12 16 14" />
+      </symbol>
+      <symbol
+        id="I-search"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+      </symbol>
+      <symbol
+        id="I-x"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </symbol>
+      <symbol
+        id="I-trash"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <polyline points="3 6 5 6 21 6" />
+        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+        <path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+      </symbol>
+      <symbol
+        id="I-save"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"
+        />
+        <polyline points="17 21 17 13 7 13 7 21" />
+        <polyline points="7 3 7 8 15 8" />
+      </symbol>
+      <symbol
+        id="I-inbox"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+        <path
+          d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 17.39 4H6.61a2 2 0 0 0-1.76 1.11z"
+        />
+      </symbol>
+      <symbol
+        id="I-arrowR"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <line x1="5" y1="12" x2="19" y2="12" />
+        <polyline points="12 5 19 12 12 19" />
+      </symbol>
+      <symbol
+        id="I-chevUp"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <polyline points="18 15 12 9 6 15" />
+      </symbol>
+      <symbol
+        id="I-chevDn"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <polyline points="6 9 12 15 18 9" />
+      </symbol>
+      <symbol
+        id="I-checkC"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+        <polyline points="22 4 12 14.01 9 11.01" />
+      </symbol>
+      <symbol
+        id="I-alert"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="8" x2="12" y2="12" />
+        <line x1="12" y1="16" x2="12.01" y2="16" />
+      </symbol>
+      <symbol
+        id="I-info"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="16" x2="12" y2="12" />
+        <line x1="12" y1="8" x2="12.01" y2="8" />
+      </symbol>
+      <symbol
+        id="I-db"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <ellipse cx="12" cy="5" rx="9" ry="3" />
+        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+      </symbol>
+      <symbol
+        id="I-crown"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M2 20h20" />
+        <path d="m4 20 2-10 6 5 4-10 4 10 2-5" />
+      </symbol>
+      <symbol
+        id="I-cal"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <rect x="3" y="4" width="18" height="18" rx="2" />
+        <line x1="16" y1="2" x2="16" y2="6" />
+        <line x1="8" y1="2" x2="8" y2="6" />
+        <line x1="3" y1="10" x2="21" y2="10" />
+      </symbol>
+      <symbol
+        id="I-tag"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"
+        />
+        <line x1="7" y1="7" x2="7.01" y2="7" />
+      </symbol>
+      <symbol
+        id="I-brief"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <rect x="2" y="7" width="20" height="14" rx="2" />
+        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+      </symbol>
+      <symbol
+        id="I-laptop"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"
+        />
+      </symbol>
+      <symbol
+        id="I-home"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+        <polyline points="9 22 9 12 15 12 15 22" />
+      </symbol>
+      <symbol
+        id="I-fork"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <line x1="3" y1="2" x2="3" y2="22" />
+        <path d="M9 2v7a5 5 0 0 1-5 5" />
+        <path d="M9 2a5 5 0 0 1 5 5v15" />
+      </symbol>
+      <symbol
+        id="I-car"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M5 17H3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v9a2 2 0 0 1-2 2h-2"
+        />
+        <circle cx="7" cy="17" r="2" />
+        <circle cx="17" cy="17" r="2" />
+      </symbol>
+      <symbol
+        id="I-bag"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+        <line x1="3" y1="6" x2="21" y2="6" />
+        <path d="M16 10a4 4 0 0 1-8 0" />
+      </symbol>
+      <symbol
+        id="I-film"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <rect x="2" y="2" width="20" height="20" rx="2.18" />
+        <line x1="7" y1="2" x2="7" y2="22" />
+        <line x1="17" y1="2" x2="17" y2="22" />
+        <line x1="2" y1="12" x2="22" y2="12" />
+        <line x1="2" y1="7" x2="7" y2="7" />
+        <line x1="2" y1="17" x2="7" y2="17" />
+        <line x1="17" y1="17" x2="22" y2="17" />
+        <line x1="17" y1="7" x2="22" y2="7" />
+      </symbol>
+      <symbol
+        id="I-heart"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
+        />
+      </symbol>
+      <symbol
+        id="I-zap"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+      </symbol>
+      <symbol
+        id="I-book"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+        <path
+          d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"
+        />
+      </symbol>
+      <symbol
+        id="I-plane"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M17.8 19.2 16 11l3.5-3.5C21 6 21 4 19 2c-2-2-4-2-5.5-.5L10 5 1.8 6.2c-.5.1-.9.5-.7 1l1.5 4c.2.5.7.7 1.2.5l4-1.5L10 14l-1.5 4c-.2.5 0 1 .5 1.2l4 1.5c.5.2.9-.2 1-.7z"
+        />
+      </symbol>
+      <symbol
+        id="I-pkg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <line x1="16.5" y1="9.4" x2="7.5" y2="4.21" />
+        <path
+          d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"
+        />
+        <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+        <line x1="12" y1="22.08" x2="12" y2="12" />
+      </symbol>
+      <symbol
+        id="I-gift"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <polyline points="20 12 20 22 4 22 4 12" />
+        <rect x="2" y="7" width="20" height="5" />
+        <line x1="12" y1="22" x2="12" y2="7" />
+        <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
+        <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
+      </symbol>
+      <symbol
+        id="I-note"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <rect x="2" y="6" width="20" height="12" rx="2" />
+        <circle cx="12" cy="12" r="2" />
+        <path d="M6 12h.01M18 12h.01" />
+      </symbol>
+      <symbol
+        id="I-dlArrow"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <line x1="7" y1="17" x2="17" y2="7" />
+        <polyline points="17 17 17 7 7 7" />
+      </symbol>
+      <symbol
+        id="I-urArrow"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <line x1="7" y1="7" x2="17" y2="17" />
+        <polyline points="17 7 17 17 7 17" />
+      </symbol>
+    </svg>
+
+    <div class="shell">
+      <!-- SIDEBAR -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sb-top">
+          <div class="sb-logo-ic">
+            <svg
+              width="18"
+              height="18"
+              fill="none"
+              stroke="#fff"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <use href="#I-trendUp" />
+            </svg>
+          </div>
+          <div>
+            <div class="sb-brand"><span>Ledger</span></div>
+            <div class="sb-tag">Finance Dashboard</div>
+          </div>
+        </div>
+
+        <nav class="sb-nav">
+          <span class="sb-sec">Main</span>
+          <div
+            class="nl on"
+            data-page="dashboard"
+            onclick="goPage('dashboard', this)"
+          >
+            <svg width="16" height="16"><use href="#I-layout" /></svg> Overview
+          </div>
+          <div
+            class="nl"
+            data-page="transactions"
+            onclick="goPage('transactions', this)"
+          >
+            <svg width="16" height="16"><use href="#I-arrows" /></svg>
+            Transactions
+            <span class="nb" id="txBadge">0</span>
+          </div>
+          <div
+            class="nl"
+            data-page="insights"
+            onclick="goPage('insights', this)"
+          >
+            <svg width="16" height="16"><use href="#I-barChart" /></svg>
+            Insights
+          </div>
+          <span class="sb-sec" style="margin-top: 8px">Tools</span>
+          <div class="nl" onclick="toggleTheme()">
+            <svg width="16" height="16" id="sbThemeIco">
+              <use href="#I-moon" />
+            </svg>
+            Appearance
+          </div>
+          <div class="nl" onclick="exportCSV()">
+            <svg width="16" height="16"><use href="#I-download" /></svg> Export
+            CSV
+          </div>
+        </nav>
+
+        <div class="sb-foot">
+          <div class="role-box">
+            <span class="rl-lbl">Active Role</span>
+            <select
+              class="rl-sel"
+              id="roleSelect"
+              onchange="setRole(this.value)"
+            >
+              <option value="admin">Admin</option>
+              <option value="viewer">Viewer</option>
+            </select>
+            <div class="rl-pill rl-admin" id="rolePill">
+              <svg width="13" height="13"><use href="#I-shield" /></svg> Admin
+              Access
+            </div>
+          </div>
+          <div class="sb-ver">Ledger </div>
+        </div>
+      </aside>
+      <div class="sb-ov" id="sbOv" onclick="closeSb()"></div>
+
+      <!-- MAIN -->
+      <div class="main">
+        <header class="topbar">
+          <button class="tb-ham" onclick="toggleSb()">
+            <svg width="18" height="18"><use href="#I-menu" /></svg>
+          </button>
+          <div style="flex: 1; display: flex; align-items: baseline; gap: 6px">
+            <span class="tb-ttl" id="tbTitle">Overview</span>
+            <span class="tb-sub" id="tbSub">Financial summary</span>
+          </div>
+          <div class="tb-acts">
+            <button class="ic-btn" onclick="toggleTheme()" title="Toggle theme">
+              <svg width="16" height="16" id="topThemeIco">
+                <use href="#I-moon" />
+              </svg>
+            </button>
+            <button class="btn btn-g sm" onclick="exportCSV()">
+              <svg width="14" height="14"><use href="#I-download" /></svg>
+              <span class="btn-lbl">Export</span>
+            </button>
+            <button class="btn btn-p sm" id="addBtn" onclick="openModal()">
+              <svg width="14" height="14"><use href="#I-plus" /></svg>
+              <span class="btn-lbl">Add Transaction</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="content">
+          <!-- DASHBOARD -->
+          <div class="page on" id="page-dashboard">
+            <div class="sg">
+              <div class="sc">
+                <div class="sc-glow" style="background: var(--cyan)"></div>
+                <div class="sc-top">
+                  <div>
+                    <div class="sc-lbl">Total Balance</div>
+                    <div class="sc-val" id="sv-bal">—</div>
+                    <div class="sc-dlt nt" id="sd-bal">
+                      <svg width="12" height="12">
+                        <use href="#I-trendUp" />
+                      </svg>
+                      —
+                    </div>
+                  </div>
+                  <div class="sc-ic ic-c">
+                    <svg width="18" height="18"><use href="#I-wallet" /></svg>
+                  </div>
+                </div>
+                <div class="sc-bar">
+                  <div
+                    class="sc-bar-f"
+                    id="sp-bal"
+                    style="width: 0; background: var(--cyan)"
+                  ></div>
+                </div>
+              </div>
+              <div class="sc">
+                <div class="sc-glow" style="background: var(--grn)"></div>
+                <div class="sc-top">
+                  <div>
+                    <div class="sc-lbl">Monthly Income</div>
+                    <div class="sc-val" id="sv-inc">—</div>
+                    <div class="sc-dlt up" id="sd-inc">
+                      <svg width="12" height="12">
+                        <use href="#I-trendUp" />
+                      </svg>
+                      —
+                    </div>
+                  </div>
+                  <div class="sc-ic ic-g">
+                    <svg width="18" height="18"><use href="#I-arrowDn" /></svg>
+                  </div>
+                </div>
+                <div class="sc-bar">
+                  <div
+                    class="sc-bar-f"
+                    id="sp-inc"
+                    style="width: 0; background: var(--grn)"
+                  ></div>
+                </div>
+              </div>
+              <div class="sc">
+                <div class="sc-glow" style="background: var(--red)"></div>
+                <div class="sc-top">
+                  <div>
+                    <div class="sc-lbl">Monthly Expenses</div>
+                    <div class="sc-val" id="sv-exp">—</div>
+                    <div class="sc-dlt dn" id="sd-exp">
+                      <svg width="12" height="12">
+                        <use href="#I-trendDn" />
+                      </svg>
+                      —
+                    </div>
+                  </div>
+                  <div class="sc-ic ic-r">
+                    <svg width="18" height="18"><use href="#I-arrowUp" /></svg>
+                  </div>
+                </div>
+                <div class="sc-bar">
+                  <div
+                    class="sc-bar-f"
+                    id="sp-exp"
+                    style="width: 0; background: var(--red)"
+                  ></div>
+                </div>
+              </div>
+              <div class="sc">
+                <div class="sc-glow" style="background: var(--v2)"></div>
+                <div class="sc-top">
+                  <div>
+                    <div class="sc-lbl">Savings Rate</div>
+                    <div class="sc-val" id="sv-sav">—</div>
+                    <div class="sc-dlt nt" id="sd-sav">
+                      <svg width="12" height="12"><use href="#I-checkC" /></svg>
+                      —
+                    </div>
+                  </div>
+                  <div class="sc-ic ic-v">
+                    <svg width="18" height="18"><use href="#I-piggy" /></svg>
+                  </div>
+                </div>
+                <div class="sc-bar">
+                  <div
+                    class="sc-bar-f"
+                    id="sp-sav"
+                    style="width: 0; background: var(--v2)"
+                  ></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="g2">
+              <div class="card">
+                <div class="ch">
+                  <div>
+                    <div class="ct">Balance Trend</div>
+                    <div class="cs">Running net balance across all months</div>
+                  </div>
+                </div>
+                <div style="position: relative; height: 230px">
+                  <canvas id="cTrend"></canvas>
+                </div>
+              </div>
+              <div class="card">
+                <div class="ch">
+                  <div>
+                    <div class="ct">Spending Breakdown</div>
+                    <div class="cs">By category this month</div>
+                  </div>
+                </div>
+                <div
+                  style="
+                    height: 230px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <canvas
+                    id="cDonut"
+                    style="max-width: 210px; max-height: 210px"
+                  ></canvas>
+                </div>
+              </div>
+            </div>
+
+            <div class="g2b">
+              <div class="card">
+                <div class="ch">
+                  <div>
+                    <div class="ct">Income vs Expenses</div>
+                    <div class="cs">Monthly — last 6 months</div>
+                  </div>
+                </div>
+                <div style="position: relative; height: 200px">
+                  <canvas id="cBar"></canvas>
+                </div>
+                <div class="lgd">
+                  <div class="li">
+                    <div class="ld" style="background: var(--grn)"></div>
+                    Income
+                  </div>
+                  <div class="li">
+                    <div class="ld" style="background: var(--red)"></div>
+                    Expenses
+                  </div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="ch">
+                  <div>
+                    <div class="ct">Net Cash Flow</div>
+                    <div class="cs">Income minus expenses per month</div>
+                  </div>
+                </div>
+                <div style="position: relative; height: 200px">
+                  <canvas id="cNet"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <div class="sh">
+              <div class="st">
+                <svg width="15" height="15" style="color: var(--cyan)">
+                  <use href="#I-clock" />
+                </svg>
+                Recent Transactions
+              </div>
+              <button
+                class="btn btn-g sm"
+                onclick="
+                  goPage(
+                    'transactions',
+                    document.querySelector('[data-page=transactions]'),
+                  )
+                "
+              >
+                View All
+                <svg width="13" height="13"><use href="#I-arrowR" /></svg>
+              </button>
+            </div>
+            <div class="tw">
+              <div class="ts">
+                <table class="tt">
+                  <tbody id="recentBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- TRANSACTIONS -->
+          <div class="page" id="page-transactions">
+            <div class="fb">
+              <div class="sw">
+                <div class="sico">
+                  <svg width="15" height="15"><use href="#I-search" /></svg>
+                </div>
+                <input
+                  class="si"
+                  id="qSearch"
+                  placeholder="Search transactions…"
+                  oninput="renderTx()"
+                />
+              </div>
+              <select class="fs" id="qType" onchange="renderTx()">
+                <option value="all">All Types</option>
+                <option value="income">Income</option>
+                <option value="expense">Expense</option>
+              </select>
+              <select class="fs" id="qCat" onchange="renderTx()"></select>
+              <select class="fs" id="qMon" onchange="renderTx()"></select>
+              <button class="btn btn-g sm" onclick="clearQ()">
+                <svg width="13" height="13"><use href="#I-x" /></svg> Clear
+              </button>
+            </div>
+            <div class="tw">
+              <div class="ts">
+                <table class="tt">
+                  <thead>
+                    <tr>
+                      <th onclick="sortBy('date')" id="th-date">
+                        Date <span class="sa" id="sa-date"></span>
+                      </th>
+                      <th onclick="sortBy('description')" id="th-description">
+                        Description <span class="sa" id="sa-description"></span>
+                      </th>
+                      <th onclick="sortBy('category')" id="th-category">
+                        Category <span class="sa" id="sa-category"></span>
+                      </th>
+                      <th onclick="sortBy('type')" id="th-type">
+                        Type <span class="sa" id="sa-type"></span>
+                      </th>
+                      <th
+                        onclick="sortBy('amount')"
+                        id="th-amount"
+                        style="text-align: right"
+                      >
+                        Amount <span class="sa" id="sa-amount"></span>
+                      </th>
+                      <th id="th-act" style="width: 70px"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="txBody"></tbody>
+                </table>
+              </div>
+              <div id="txEmpty" class="emp" style="display: none">
+                <div class="em-ic">
+                  <svg width="22" height="22"><use href="#I-inbox" /></svg>
+                </div>
+                <div class="em-t">No transactions found</div>
+                <div class="em-s">Try adjusting your filters</div>
+              </div>
+              <div class="tf">
+                <span id="txCount"></span>
+                <span id="txSum"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- INSIGHTS -->
+          <div class="page" id="page-insights">
+            <div class="ig" id="insightGrid"></div>
+            <div class="g2b">
+              <div class="card">
+                <div class="ch">
+                  <div>
+                    <div class="ct">Category Spending</div>
+                    <div class="cs">All-time expense breakdown</div>
+                  </div>
+                </div>
+                <div class="cbs" id="catBars"></div>
+              </div>
+              <div class="card">
+                <div class="ch">
+                  <div>
+                    <div class="ct">Spending by Day</div>
+                    <div class="cs">Total expenses by weekday</div>
+                  </div>
+                </div>
+                <div style="position: relative; height: 220px">
+                  <canvas id="cDay"></canvas>
+                </div>
+              </div>
+            </div>
+            <div class="card" style="margin-bottom: 20px">
+              <div class="ch">
+                <div>
+                  <div class="ct">Monthly Net Cashflow</div>
+                  <div class="cs">Green = positive · Red = negative</div>
+                </div>
+              </div>
+              <div style="position: relative; height: 190px">
+                <canvas id="cNetBig"></canvas>
+              </div>
+            </div>
+            <div class="card">
+              <div class="ch">
+                <div>
+                  <div class="ct">Expense Heatmap</div>
+                  <div class="cs">Spending intensity by month</div>
+                </div>
+              </div>
+              <div class="hm" id="heatmap"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL -->
+    <div class="mo" id="modalOv" onclick="ovClick(event)">
+      <div class="md">
+        <div class="md-ttl" id="mdTitle">Add Transaction</div>
+        <div class="fg">
+          <label class="fl">Description</label
+          ><input
+            class="fi"
+            id="fDesc"
+            placeholder="e.g. Netflix Subscription"
+          />
+        </div>
+        <div class="fr">
+          <div class="fg">
+            <label class="fl">Amount ($)</label
+            ><input
+              class="fi"
+              id="fAmt"
+              type="number"
+              min="0.01"
+              step="0.01"
+              placeholder="0.00"
+            />
+          </div>
+          <div class="fg">
+            <label class="fl">Date</label
+            ><input class="fi" id="fDate" type="date" />
+          </div>
+        </div>
+        <div class="fr">
+          <div class="fg">
+            <label class="fl">Type</label
+            ><select class="fsel" id="fType" onchange="fillCats(this.value)">
+              <option value="expense">Expense</option>
+              <option value="income">Income</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label class="fl">Category</label
+            ><select class="fsel" id="fCat"></select>
+          </div>
+        </div>
+        <div class="ma">
+          <button class="btn btn-g" onclick="closeModal()">Cancel</button>
+          <button class="btn btn-p" onclick="saveTx()">
+            <svg width="14" height="14"><use href="#I-save" /></svg> Save
+            Transaction
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ta" id="toastArea"></div>
+
+    <script>
+      // DATA
+      const CATS = {
+        income: ['Salary', 'Freelance', 'Investment', 'Bonus', 'Other Income'],
+        expense: [
+          'Housing',
+          'Food & Dining',
+          'Transport',
+          'Shopping',
+          'Entertainment',
+          'Health',
+          'Utilities',
+          'Education',
+          'Travel',
+          'Other',
+        ],
+      };
+      const CC = {
+        Salary: '#10d98a',
+        Freelance: '#00d4ff',
+        Investment: '#fbbf24',
+        Bonus: '#a78bfa',
+        'Other Income': '#34d399',
+        Housing: '#ff4d6d',
+        'Food & Dining': '#fb923c',
+        Transport: '#3b82f6',
+        Shopping: '#f472b6',
+        Entertainment: '#c084fc',
+        Health: '#22d3ee',
+        Utilities: '#94a3b8',
+        Education: '#86efac',
+        Travel: '#fdba74',
+        Other: '#64748b',
+      };
+      const CI = {
+        Salary: 'I-brief',
+        Freelance: 'I-laptop',
+        Investment: 'I-trendUp',
+        Bonus: 'I-gift',
+        'Other Income': 'I-note',
+        Housing: 'I-home',
+        'Food & Dining': 'I-fork',
+        Transport: 'I-car',
+        Shopping: 'I-bag',
+        Entertainment: 'I-film',
+        Health: 'I-heart',
+        Utilities: 'I-zap',
+        Education: 'I-book',
+        Travel: 'I-plane',
+        Other: 'I-pkg',
+      };
+
+      let ST = {
+        role: 'admin',
+        theme: 'dark',
+        txs: [],
+        editId: null,
+        sort: { k: 'date', d: 'desc' },
+      };
+      let CH = {};
+
+      function seed() {
+        const s = localStorage.getItem('ldgr4');
+        if (s) {
+          ST.txs = JSON.parse(s);
+          return;
+        }
+        const M = [
+          '2024-10',
+          '2024-11',
+          '2024-12',
+          '2025-01',
+          '2025-02',
+          '2025-03',
+        ];
+        const T = [
+          {
+            d: 'Monthly Salary',
+            t: 'income',
+            c: 'Salary',
+            a: [5200, 5200, 5500, 5500, 5500, 5700],
+          },
+          {
+            d: 'Freelance Project',
+            t: 'income',
+            c: 'Freelance',
+            a: [800, 1200, 0, 950, 600, 1100],
+          },
+          {
+            d: 'Dividend Income',
+            t: 'income',
+            c: 'Investment',
+            a: [120, 120, 120, 150, 150, 150],
+          },
+          {
+            d: 'Year-End Bonus',
+            t: 'income',
+            c: 'Bonus',
+            a: [0, 0, 2000, 0, 0, 0],
+          },
+          {
+            d: 'Rent Payment',
+            t: 'expense',
+            c: 'Housing',
+            a: [1500, 1500, 1500, 1500, 1500, 1500],
+          },
+          {
+            d: 'Grocery Store',
+            t: 'expense',
+            c: 'Food & Dining',
+            a: [340, 280, 410, 310, 295, 360],
+          },
+          {
+            d: 'Restaurant Dinner',
+            t: 'expense',
+            c: 'Food & Dining',
+            a: [180, 210, 320, 160, 200, 240],
+          },
+          {
+            d: 'Coffee Shops',
+            t: 'expense',
+            c: 'Food & Dining',
+            a: [90, 85, 110, 75, 80, 95],
+          },
+          {
+            d: 'Gas & Fuel',
+            t: 'expense',
+            c: 'Transport',
+            a: [95, 88, 102, 78, 91, 110],
+          },
+          {
+            d: 'Rideshare',
+            t: 'expense',
+            c: 'Transport',
+            a: [45, 60, 80, 35, 50, 70],
+          },
+          {
+            d: 'Online Shopping',
+            t: 'expense',
+            c: 'Shopping',
+            a: [220, 380, 510, 190, 140, 260],
+          },
+          {
+            d: 'Clothing Store',
+            t: 'expense',
+            c: 'Shopping',
+            a: [0, 0, 320, 0, 180, 0],
+          },
+          {
+            d: 'Streaming Services',
+            t: 'expense',
+            c: 'Entertainment',
+            a: [43, 43, 43, 46, 46, 46],
+          },
+          {
+            d: 'Concert Tickets',
+            t: 'expense',
+            c: 'Entertainment',
+            a: [0, 120, 0, 0, 90, 0],
+          },
+          {
+            d: 'Gym Membership',
+            t: 'expense',
+            c: 'Health',
+            a: [50, 50, 50, 50, 50, 50],
+          },
+          {
+            d: 'Pharmacy',
+            t: 'expense',
+            c: 'Health',
+            a: [30, 0, 45, 0, 60, 0],
+          },
+          {
+            d: 'Electric Bill',
+            t: 'expense',
+            c: 'Utilities',
+            a: [85, 92, 110, 78, 72, 95],
+          },
+          {
+            d: 'Internet Bill',
+            t: 'expense',
+            c: 'Utilities',
+            a: [60, 60, 60, 60, 60, 60],
+          },
+          {
+            d: 'Online Course',
+            t: 'expense',
+            c: 'Education',
+            a: [0, 80, 0, 130, 0, 60],
+          },
+          {
+            d: 'Weekend Trip',
+            t: 'expense',
+            c: 'Travel',
+            a: [0, 0, 480, 0, 350, 0],
+          },
+        ];
+        let id = 1,
+          rows = [];
+        T.forEach((r) =>
+          M.forEach((m, i) => {
+            if (!r.a[i]) return;
+            const day = String(Math.floor(Math.random() * 27) + 1).padStart(
+              2,
+              '0',
+            );
+            rows.push({
+              id: id++,
+              description: r.d,
+              type: r.t,
+              category: r.c,
+              amount: r.a[i],
+              date: `${m}-${day}`,
+            });
+          }),
+        );
+        ST.txs = rows.sort((a, b) => b.date.localeCompare(a.date));
+        persist();
+      }
+      function persist() {
+        localStorage.setItem('ldgr4', JSON.stringify(ST.txs));
+      }
+
+      // UTILS
+      const fmt = (n) =>
+        '$' +
+        parseFloat(n).toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+      const mk = (d) => d.substring(0, 7);
+      const dk = () => ST.theme === 'dark';
+      const gc = () => (dk() ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.06)');
+      const tc = () => (dk() ? '#4a5370' : '#9aa5c0');
+      const toM = (m) => {
+        const [y, mo] = m.split('-');
+        return new Date(y, mo - 1).toLocaleString('en', {
+          month: 'short',
+          year: '2-digit',
+        });
+      };
+      const pM = (m) => {
+        const [y, mo] = m.split('-').map(Number);
+        return mo === 1
+          ? `${y - 1}-12`
+          : `${y}-${String(mo - 1).padStart(2, '0')}`;
+      };
+
+      function ico(id, w = 14, h = 14, sty = '') {
+        return `<svg width="${w}" height="${h}" style="${sty}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#${id}"/></svg>`;
+      }
+
+      function catChip(cat) {
+        const c = CC[cat] || '#aaa',
+          id = CI[cat] || 'I-tag';
+        return `<span class="cc" style="background:${c}18;color:${c}">${ico(id, 11, 11)} ${cat}</span>`;
+      }
+      function typeBadge(type) {
+        return type === 'income'
+          ? `<span class="bdg bi">${ico('I-dlArrow', 11, 11)} Income</span>`
+          : `<span class="bdg be">${ico('I-urArrow', 11, 11)} Expense</span>`;
+      }
+
+      function mmap() {
+        const m = {};
+        ST.txs.forEach((t) => {
+          const k = mk(t.date);
+          if (!m[k]) m[k] = { income: 0, expense: 0 };
+          t.type === 'income'
+            ? (m[k].income += t.amount)
+            : (m[k].expense += t.amount);
+        });
+        return m;
+      }
+      function curM() {
+        const now = new Date(),
+          cur = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const mons = [...new Set(ST.txs.map((t) => mk(t.date)))]
+          .sort()
+          .reverse();
+        const tgt = mons.includes(cur) ? cur : mons[0];
+        return { txs: ST.txs.filter((t) => mk(t.date) === tgt), month: tgt };
+      }
+      function cb() {
+        return {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: {
+              grid: { color: gc() },
+              ticks: {
+                color: tc(),
+                font: { size: 11, family: 'JetBrains Mono' },
+              },
+            },
+            y: {
+              grid: { color: gc() },
+              ticks: {
+                color: tc(),
+                font: { size: 11, family: 'JetBrains Mono' },
+              },
+            },
+          },
+        };
+      }
+
+      // NAV
+      const PM = {
+        dashboard: { t: 'Overview', s: 'Financial summary' },
+        transactions: { t: 'Transactions', s: 'Manage records' },
+        insights: { t: 'Insights', s: 'Spending analytics' },
+      };
+      function goPage(page, el) {
+        document
+          .querySelectorAll('.page')
+          .forEach((p) => p.classList.remove('on'));
+        document
+          .querySelectorAll('.nl')
+          .forEach((n) => n.classList.remove('on'));
+        document.getElementById('page-' + page).classList.add('on');
+        if (el) el.classList.add('on');
+        const m = PM[page];
+        document.getElementById('tbTitle').textContent = m.t;
+        document.getElementById('tbSub').textContent = m.s;
+        if (page === 'transactions') renderTx();
+        if (page === 'insights') renderInsights();
+        closeSb();
+      }
+
+      // ROLE
+      function setRole(r) {
+        ST.role = r;
+        const pill = document.getElementById('rolePill'),
+          ab = document.getElementById('addBtn'),
+          tha = document.getElementById('th-act');
+        if (r === 'admin') {
+          pill.className = 'rl-pill rl-admin';
+          pill.innerHTML = ico('I-shield', 13, 13) + ' Admin Access';
+          ab.style.display = 'flex';
+          if (tha) tha.style.display = '';
+        } else {
+          pill.className = 'rl-pill rl-viewer';
+          pill.innerHTML = ico('I-eye', 13, 13) + ' Viewer Mode';
+          ab.style.display = 'none';
+          if (tha) tha.style.display = 'none';
+        }
+        if (
+          document.getElementById('page-transactions').classList.contains('on')
+        )
+          renderTx();
+      }
+
+      // THEME
+      function toggleTheme() {
+        ST.theme = ST.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', ST.theme);
+        const h = dk() ? '#I-moon' : '#I-sun';
+        document.getElementById('topThemeIco').innerHTML = `<use href="${h}"/>`;
+        document.getElementById('sbThemeIco').innerHTML = `<use href="${h}"/>`;
+        setTimeout(() => {
+          destroyCharts();
+          buildDash();
+          if (document.getElementById('page-insights').classList.contains('on'))
+            renderInsights();
+        }, 60);
+      }
+
+      // DASHBOARD
+      function destroyCharts() {
+        Object.values(CH).forEach((c) => {
+          try {
+            c.destroy();
+          } catch (e) {}
+        });
+        CH = {};
+      }
+
+      function buildDash() {
+        const { txs, month } = curM();
+        const prev = pM(month);
+        const pt = ST.txs.filter((t) => mk(t.date) === prev);
+        const inc = txs
+          .filter((t) => t.type === 'income')
+          .reduce((s, t) => s + t.amount, 0);
+        const exp = txs
+          .filter((t) => t.type === 'expense')
+          .reduce((s, t) => s + t.amount, 0);
+        const pi = pt
+          .filter((t) => t.type === 'income')
+          .reduce((s, t) => s + t.amount, 0);
+        const pe = pt
+          .filter((t) => t.type === 'expense')
+          .reduce((s, t) => s + t.amount, 0);
+        const bal = ST.txs.reduce(
+          (s, t) => (t.type === 'income' ? s + t.amount : s - t.amount),
+          0,
+        );
+        const net = inc - exp,
+          sav = inc > 0 ? (net / inc) * 100 : 0;
+
+        document.getElementById('sv-bal').textContent = fmt(bal);
+        document.getElementById('sv-inc').textContent = fmt(inc);
+        document.getElementById('sv-exp').textContent = fmt(exp);
+        document.getElementById('sv-sav').textContent = sav.toFixed(1) + '%';
+
+        const setD = (id, cur, prev, gUp) => {
+          const el = document.getElementById(id);
+          if (!prev) {
+            el.className = 'sc-dlt nt';
+            el.innerHTML = ico('I-info', 12, 12) + ' No prior data';
+            return;
+          }
+          const p = (((cur - prev) / prev) * 100).toFixed(1),
+            up = parseFloat(p) > 0,
+            good = gUp ? up : !up;
+          el.className = 'sc-dlt ' + (good ? 'up' : 'dn');
+          el.innerHTML =
+            ico(up ? 'I-trendUp' : 'I-trendDn', 12, 12) +
+            ` ${up ? '+' : ''}${p}% vs last month`;
+        };
+        setD('sd-inc', inc, pi, true);
+        setD('sd-exp', exp, pe, false);
+        const be = document.getElementById('sd-bal');
+        be.className = 'sc-dlt ' + (net >= 0 ? 'up' : 'dn');
+        be.innerHTML =
+          ico(net >= 0 ? 'I-trendUp' : 'I-trendDn', 12, 12) +
+          ` Net ${fmt(Math.abs(net))} this month`;
+        const se = document.getElementById('sd-sav'),
+          sg = sav >= 20;
+        se.className = 'sc-dlt ' + (sg ? 'up' : 'nt');
+        se.innerHTML =
+          ico(sg ? 'I-checkC' : 'I-alert', 12, 12) +
+          ` ${sg ? 'Healthy savings' : 'Build more savings'}`;
+
+        const mx = Math.max(inc, exp) || 1;
+        const sp = (id) => id;
+        ['bal', 'inc', 'exp', 'sav'].forEach((k) => {
+          const el = document.getElementById('sp-' + k);
+          if (el)
+            el.style.width =
+              (k === 'bal'
+                ? 75
+                : k === 'inc'
+                  ? (inc / mx) * 100
+                  : k === 'exp'
+                    ? (exp / mx) * 100
+                    : Math.min(100, Math.max(0, sav))) + '%';
+        });
+
+        document.getElementById('txBadge').textContent = ST.txs.length;
+        buildTrend();
+        buildDonut(txs);
+        buildBarC();
+        buildNetS();
+        buildRecent();
+      }
+
+      function buildTrend() {
+        const md = mmap(),
+          ms = Object.keys(md).sort();
+        let run = 0;
+        const vals = ms.map((m) => {
+          run += md[m].income - md[m].expense;
+          return run;
+        });
+        const ctx = document.getElementById('cTrend').getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 230);
+        g.addColorStop(0, 'rgba(0,212,255,.18)');
+        g.addColorStop(1, 'rgba(0,212,255,0)');
+        CH.trend = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: ms.map(toM),
+            datasets: [
+              {
+                data: vals,
+                borderColor: '#00d4ff',
+                backgroundColor: g,
+                borderWidth: 2.5,
+                tension: 0.4,
+                pointBackgroundColor: '#00d4ff',
+                pointRadius: 3,
+                pointHoverRadius: 6,
+                fill: true,
+              },
+            ],
+          },
+          options: {
+            ...cb(),
+            scales: {
+              x: {
+                grid: { color: gc() },
+                ticks: { color: tc(), font: { size: 11 } },
+              },
+              y: {
+                grid: { color: gc() },
+                ticks: {
+                  color: tc(),
+                  font: { size: 11 },
+                  callback: (v) => '$' + v.toLocaleString(),
+                },
+              },
+            },
+          },
+        });
+      }
+      function buildDonut(txs) {
+        const cats = {};
+        txs
+          .filter((t) => t.type === 'expense')
+          .forEach((t) => {
+            cats[t.category] = (cats[t.category] || 0) + t.amount;
+          });
+        const lb = Object.keys(cats),
+          vs = lb.map((l) => cats[l]);
+        CH.donut = new Chart(
+          document.getElementById('cDonut').getContext('2d'),
+          {
+            type: 'doughnut',
+            data: {
+              labels: lb,
+              datasets: [
+                {
+                  data: vs,
+                  backgroundColor: lb.map((l) => CC[l] || '#aaa'),
+                  borderWidth: 0,
+                  hoverOffset: 8,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '70%',
+              plugins: {
+                legend: {
+                  position: 'bottom',
+                  labels: {
+                    color: tc(),
+                    font: { size: 10.5, family: 'Outfit' },
+                    boxWidth: 8,
+                    padding: 10,
+                  },
+                },
+              },
+            },
+          },
+        );
+      }
+      function buildBarC() {
+        const md = mmap(),
+          ms = Object.keys(md).sort().slice(-6);
+        CH.bar = new Chart(document.getElementById('cBar').getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: ms.map(toM),
+            datasets: [
+              {
+                label: 'Income',
+                data: ms.map((m) => md[m]?.income || 0),
+                backgroundColor: 'rgba(16,217,138,.75)',
+                borderRadius: 5,
+                borderSkipped: false,
+              },
+              {
+                label: 'Expenses',
+                data: ms.map((m) => md[m]?.expense || 0),
+                backgroundColor: 'rgba(255,77,109,.75)',
+                borderRadius: 5,
+                borderSkipped: false,
+              },
+            ],
+          },
+          options: {
+            ...cb(),
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { color: tc(), font: { size: 11 } },
+              },
+              y: {
+                grid: { color: gc() },
+                ticks: {
+                  color: tc(),
+                  font: { size: 11 },
+                  callback: (v) => '$' + v.toLocaleString(),
+                },
+              },
+            },
+          },
+        });
+      }
+      function buildNetS() {
+        const md = mmap(),
+          ms = Object.keys(md).sort(),
+          nets = ms.map((m) => md[m].income - md[m].expense);
+        CH.netS = new Chart(document.getElementById('cNet').getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: ms.map(toM),
+            datasets: [
+              {
+                data: nets,
+                backgroundColor: nets.map((v) =>
+                  v >= 0 ? 'rgba(16,217,138,.75)' : 'rgba(255,77,109,.75)',
+                ),
+                borderRadius: 4,
+                borderSkipped: false,
+              },
+            ],
+          },
+          options: {
+            ...cb(),
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { color: tc(), font: { size: 11 } },
+              },
+              y: {
+                grid: { color: gc() },
+                ticks: {
+                  color: tc(),
+                  font: { size: 11 },
+                  callback: (v) => '$' + v.toLocaleString(),
+                },
+              },
+            },
+          },
+        });
+      }
+      function buildRecent() {
+        const rows = [...ST.txs]
+          .sort((a, b) => b.date.localeCompare(a.date))
+          .slice(0, 6);
+        const tb = document.getElementById('recentBody');
+        if (!rows.length) {
+          tb.innerHTML = `<tr><td colspan="5"><div class="emp"><div class="em-ic">${ico('I-inbox', 22, 22)}</div><div class="em-t">No transactions yet</div></div></td></tr>`;
+          return;
+        }
+        tb.innerHTML = rows
+          .map(
+            (t) =>
+              `<tr><td><span class="td">${t.date}</span></td><td><span class="tn">${t.description}</span></td><td>${catChip(t.category)}</td><td>${typeBadge(t.type)}</td><td class="ta ${t.type === 'income' ? 'ti' : 'te'}">${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}</td></tr>`,
+          )
+          .join('');
+      }
+
+      // TRANSACTIONS
+      function renderTx() {
+        let rows = [...ST.txs];
+        const q = document.getElementById('qSearch').value.toLowerCase();
+        const tp = document.getElementById('qType').value;
+        const cat = document.getElementById('qCat').value;
+        const mon = document.getElementById('qMon').value;
+        if (q)
+          rows = rows.filter(
+            (t) =>
+              t.description.toLowerCase().includes(q) ||
+              t.category.toLowerCase().includes(q),
+          );
+        if (tp !== 'all') rows = rows.filter((t) => t.type === tp);
+        if (cat !== 'all') rows = rows.filter((t) => t.category === cat);
+        if (mon !== 'all') rows = rows.filter((t) => mk(t.date) === mon);
+        const { k, d } = ST.sort;
+        rows.sort((a, b) => {
+          let av = a[k],
+            bv = b[k];
+          if (k === 'amount') {
+            av = +av;
+            bv = +bv;
+          }
+          return (av < bv ? -1 : av > bv ? 1 : 0) * (d === 'asc' ? 1 : -1);
+        });
+        syncDD();
+        updSortIcos();
+        const tb = document.getElementById('txBody'),
+          em = document.getElementById('txEmpty'),
+          cnt = document.getElementById('txCount'),
+          sum = document.getElementById('txSum');
+        if (!rows.length) {
+          tb.innerHTML = '';
+          em.style.display = '';
+          cnt.textContent = '';
+          sum.textContent = '';
+          return;
+        }
+        em.style.display = 'none';
+        cnt.textContent = `${rows.length} of ${ST.txs.length} transactions`;
+        const ti = rows
+          .filter((t) => t.type === 'income')
+          .reduce((s, t) => s + t.amount, 0);
+        const te = rows
+          .filter((t) => t.type === 'expense')
+          .reduce((s, t) => s + t.amount, 0);
+        sum.innerHTML = `<span style="color:var(--grn);font-family:var(--mono);font-size:12px">+${fmt(ti)}</span>&nbsp;&nbsp;<span style="color:var(--red);font-family:var(--mono);font-size:12px">-${fmt(te)}</span>`;
+        const isAdm = ST.role === 'admin';
+        const tha = document.getElementById('th-act');
+        if (tha) tha.style.display = isAdm ? '' : 'none';
+        tb.innerHTML = rows
+          .map(
+            (t) =>
+              `<tr ${isAdm ? `onclick="editTx(${t.id})" style="cursor:pointer"` : ''}><td><span class="td">${t.date}</span></td><td><span class="tn">${t.description}</span></td><td>${catChip(t.category)}</td><td>${typeBadge(t.type)}</td><td class="ta ${t.type === 'income' ? 'ti' : 'te'}">${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}</td><td style="text-align:right">${isAdm ? `<button class="btn btn-d" onclick="event.stopPropagation();delTx(${t.id})">${ico('I-trash', 12, 12)}</button>` : ''}</td></tr>`,
+          )
+          .join('');
+      }
+      function syncDD() {
+        const cats = [...new Set(ST.txs.map((t) => t.category))].sort();
+        const mons = [...new Set(ST.txs.map((t) => mk(t.date)))]
+          .sort()
+          .reverse();
+        const ce = document.getElementById('qCat'),
+          me = document.getElementById('qMon');
+        const cc = ce.value,
+          cm = me.value;
+        ce.innerHTML =
+          `<option value="all">All Categories</option>` +
+          cats
+            .map(
+              (c) =>
+                `<option value="${c}"${c === cc ? ' selected' : ''}>${c}</option>`,
+            )
+            .join('');
+        me.innerHTML =
+          `<option value="all">All Months</option>` +
+          mons
+            .map(
+              (m) =>
+                `<option value="${m}"${m === cm ? ' selected' : ''}>${m}</option>`,
+            )
+            .join('');
+      }
+      function sortBy(k) {
+        ST.sort.d =
+          ST.sort.k === k
+            ? ST.sort.d === 'asc'
+              ? 'desc'
+              : 'asc'
+            : k === 'date'
+              ? 'desc'
+              : 'asc';
+        ST.sort.k = k;
+        renderTx();
+      }
+      function updSortIcos() {
+        ['date', 'description', 'category', 'type', 'amount'].forEach((k) => {
+          const th = document.getElementById('th-' + k),
+            sa = document.getElementById('sa-' + k);
+          if (!th || !sa) return;
+          th.classList.toggle('sorted', ST.sort.k === k);
+          sa.innerHTML =
+            ST.sort.k === k
+              ? ico(ST.sort.d === 'asc' ? 'I-chevUp' : 'I-chevDn', 10, 10)
+              : '';
+        });
+      }
+      function clearQ() {
+        document.getElementById('qSearch').value = '';
+        ['qType', 'qCat', 'qMon'].forEach((id) => {
+          const e = document.getElementById(id);
+          if (e) e.value = 'all';
+        });
+        renderTx();
+      }
+
+      // INSIGHTS
+      function renderInsights() {
+        const { txs, month } = curM();
+        const md = mmap();
+        const allM = Object.keys(md).sort();
+        const cs = {};
+        ST.txs
+          .filter((t) => t.type === 'expense')
+          .forEach((t) => {
+            cs[t.category] = (cs[t.category] || 0) + t.amount;
+          });
+        const sc = Object.entries(cs).sort((a, b) => b[1] - a[1]);
+        const ci = txs
+          .filter((t) => t.type === 'income')
+          .reduce((s, t) => s + t.amount, 0);
+        const ce = txs
+          .filter((t) => t.type === 'expense')
+          .reduce((s, t) => s + t.amount, 0);
+        const pe2 = ST.txs
+          .filter((t) => mk(t.date) === pM(month) && t.type === 'expense')
+          .reduce((s, t) => s + t.amount, 0);
+        const ec = pe2 > 0 ? (((ce - pe2) / pe2) * 100).toFixed(1) : null;
+        const dm = {};
+        ST.txs
+          .filter((t) => t.type === 'expense')
+          .forEach((t) => {
+            dm[t.date] = (dm[t.date] || 0) + t.amount;
+          });
+        const ad = Object.keys(dm).length
+          ? Object.values(dm).reduce((s, v) => s + v, 0) /
+            Object.keys(dm).length
+          : 0;
+        const hi = [...ST.txs].sort((a, b) => b.amount - a.amount)[0];
+        const cards = [
+          {
+            lb: 'Top Category',
+            vl: sc[0]?.[0] || '—',
+            ds: sc[0] ? `${fmt(sc[0][1])} total all-time` : 'No data',
+            ic: sc[0] ? CI[sc[0][0]] || 'I-tag' : 'I-tag',
+            cl: 'var(--cyan)',
+          },
+          {
+            lb: 'Avg Daily Spend',
+            vl: fmt(ad),
+            ds: 'Average on expense days',
+            ic: 'I-cal',
+            cl: 'var(--amb)',
+          },
+          {
+            lb: 'Expense Change',
+            vl: ec ? `${parseFloat(ec) > 0 ? '+' : ''}${ec}%` : 'N/A',
+            ds: `vs last month (${fmt(pe2)})`,
+            ic: ec && parseFloat(ec) > 0 ? 'I-trendUp' : 'I-trendDn',
+            cl: ec && parseFloat(ec) > 0 ? 'var(--red)' : 'var(--grn)',
+          },
+          {
+            lb: 'Largest Transaction',
+            vl: hi ? fmt(hi.amount) : '—',
+            ds: hi ? hi.description : 'No data',
+            ic: 'I-crown',
+            cl: 'var(--amb)',
+          },
+          {
+            lb: 'Monthly Savings',
+            vl: ci > 0 ? (((ci - ce) / ci) * 100).toFixed(1) + '%' : '—',
+            ds: `${fmt(ci - ce)} net this month`,
+            ic: 'I-piggy',
+            cl: 'var(--grn)',
+          },
+          {
+            lb: 'Total Records',
+            vl: ST.txs.length.toLocaleString(),
+            ds: `Across ${allM.length} months`,
+            ic: 'I-db',
+            cl: 'var(--v2)',
+          },
+        ];
+        document.getElementById('insightGrid').innerHTML = cards
+          .map(
+            (c) =>
+              `<div class="inc"><div class="in-top"><div class="in-lbl">${c.lb}</div><div class="sc-ic" style="background:${c.cl}18;color:${c.cl};width:34px;height:34px;border-radius:9px">${ico(c.ic, 15, 15)}</div></div><div class="in-val">${c.vl}</div><div class="in-dsc">${c.ds}</div></div>`,
+          )
+          .join('');
+
+        const mx = sc[0]?.[1] || 1;
+        document.getElementById('catBars').innerHTML = sc
+          .slice(0, 10)
+          .map(
+            ([cat, val]) =>
+              `<div class="cbr"><div class="cbn" style="color:${CC[cat] || '#aaa'}">${ico(CI[cat] || 'I-tag', 11, 11)}<span style="color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${cat}</span></div><div class="cbt"><div class="cbf" style="width:${((val / mx) * 100).toFixed(1)}%;background:${CC[cat] || '#aaa'}"></div></div><div class="cbv">${fmt(val)}</div></div>`,
+          )
+          .join('');
+
+        const dn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+          dt = [0, 0, 0, 0, 0, 0, 0];
+        ST.txs
+          .filter((t) => t.type === 'expense')
+          .forEach((t) => {
+            dt[new Date(t.date + 'T00:00').getDay()] += t.amount;
+          });
+        const mxD = Math.max(...dt);
+        if (CH.day) CH.day.destroy();
+        CH.day = new Chart(document.getElementById('cDay').getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: dn,
+            datasets: [
+              {
+                data: dt,
+                backgroundColor: dt.map((v) =>
+                  v === mxD ? 'rgba(0,212,255,.85)' : 'rgba(124,92,252,.5)',
+                ),
+                borderRadius: 5,
+                borderSkipped: false,
+              },
+            ],
+          },
+          options: {
+            ...cb(),
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { color: tc(), font: { size: 11 } },
+              },
+              y: {
+                grid: { color: gc() },
+                ticks: {
+                  color: tc(),
+                  font: { size: 11 },
+                  callback: (v) => '$' + v.toLocaleString(),
+                },
+              },
+            },
+          },
+        });
+
+        const nets = allM.map((m) => md[m].income - md[m].expense);
+        if (CH.netB) CH.netB.destroy();
+        CH.netB = new Chart(
+          document.getElementById('cNetBig').getContext('2d'),
+          {
+            type: 'bar',
+            data: {
+              labels: allM.map(toM),
+              datasets: [
+                {
+                  data: nets,
+                  backgroundColor: nets.map((v) =>
+                    v >= 0 ? 'rgba(16,217,138,.75)' : 'rgba(255,77,109,.75)',
+                  ),
+                  borderRadius: 5,
+                  borderSkipped: false,
+                },
+              ],
+            },
+            options: {
+              ...cb(),
+              scales: {
+                x: {
+                  grid: { display: false },
+                  ticks: { color: tc(), font: { size: 11 } },
+                },
+                y: {
+                  grid: { color: gc() },
+                  ticks: {
+                    color: tc(),
+                    font: { size: 11 },
+                    callback: (v) => (v >= 0 ? '+' : '') + fmt(v),
+                  },
+                },
+              },
+            },
+          },
+        );
+
+        const em = {};
+        ST.txs
+          .filter((t) => t.type === 'expense')
+          .forEach((t) => {
+            const k = mk(t.date);
+            em[k] = (em[k] || 0) + t.amount;
+          });
+        const mxE = Math.max(...Object.values(em)) || 1;
+        document.getElementById('heatmap').innerHTML = allM
+          .map((m) => {
+            const v = em[m] || 0,
+              p = v / mxE,
+              bg = `rgba(255,77,109,${(p * 0.75 + 0.08).toFixed(2)})`;
+            return `<div class="hmc" style="background:${bg}"><div class="hmm">${m}</div><div class="hmv">${fmt(v)}</div></div>`;
+          })
+          .join('');
+      }
+
+      // MODAL
+      function openModal(id = null) {
+        ST.editId = id;
+        document.getElementById('mdTitle').textContent = id
+          ? 'Edit Transaction'
+          : 'Add Transaction';
+        document.getElementById('fDate').value = new Date()
+          .toISOString()
+          .split('T')[0];
+        document.getElementById('fDesc').value = '';
+        document.getElementById('fAmt').value = '';
+        document.getElementById('fType').value = 'expense';
+        fillCats('expense');
+        if (id) {
+          const t = ST.txs.find((x) => x.id === id);
+          if (t) {
+            document.getElementById('fDesc').value = t.description;
+            document.getElementById('fAmt').value = t.amount;
+            document.getElementById('fType').value = t.type;
+            document.getElementById('fDate').value = t.date;
+            fillCats(t.type, t.category);
+          }
+        }
+        document.getElementById('modalOv').classList.add('open');
+      }
+      function fillCats(type, sel = '') {
+        document.getElementById('fCat').innerHTML = CATS[type]
+          .map(
+            (c) =>
+              `<option value="${c}"${c === sel ? ' selected' : ''}>${c}</option>`,
+          )
+          .join('');
+      }
+      function closeModal() {
+        document.getElementById('modalOv').classList.remove('open');
+      }
+      function ovClick(e) {
+        if (e.target.id === 'modalOv') closeModal();
+      }
+      function saveTx() {
+        const desc = document.getElementById('fDesc').value.trim(),
+          amt = parseFloat(document.getElementById('fAmt').value);
+        const type = document.getElementById('fType').value,
+          cat = document.getElementById('fCat').value,
+          date = document.getElementById('fDate').value;
+        if (!desc) {
+          showToast('Enter a description', 'err');
+          return;
+        }
+        if (!amt || amt <= 0) {
+          showToast('Enter a valid amount', 'err');
+          return;
+        }
+        if (!date) {
+          showToast('Select a date', 'err');
+          return;
+        }
+        if (ST.editId) {
+          const i = ST.txs.findIndex((t) => t.id === ST.editId);
+          ST.txs[i] = {
+            ...ST.txs[i],
+            description: desc,
+            amount: amt,
+            type,
+            category: cat,
+            date,
+          };
+          showToast('Transaction updated', 'ok');
+        } else {
+          const nid = Math.max(0, ...ST.txs.map((t) => t.id)) + 1;
+          ST.txs.push({
+            id: nid,
+            description: desc,
+            amount: amt,
+            type,
+            category: cat,
+            date,
+          });
+          showToast('Transaction added', 'ok');
+        }
+        persist();
+        closeModal();
+        destroyCharts();
+        buildDash();
+        if (
+          document.getElementById('page-transactions').classList.contains('on')
+        )
+          renderTx();
+        if (document.getElementById('page-insights').classList.contains('on'))
+          renderInsights();
+      }
+      function editTx(id) {
+        if (ST.role === 'admin') openModal(id);
+      }
+      function delTx(id) {
+        if (ST.role !== 'admin') return;
+        ST.txs = ST.txs.filter((t) => t.id !== id);
+        persist();
+        destroyCharts();
+        buildDash();
+        renderTx();
+        showToast('Transaction deleted', 'inf');
+      }
+
+      // EXPORT
+      function exportCSV() {
+        const rows = [
+          ['Date', 'Description', 'Category', 'Type', 'Amount'],
+          ...ST.txs.map((t) => [
+            t.date,
+            `"${t.description}"`,
+            t.category,
+            t.type,
+            t.amount,
+          ]),
+        ];
+        const blob = new Blob([rows.map((r) => r.join(',')).join('\n')], {
+          type: 'text/csv',
+        });
+        Object.assign(document.createElement('a'), {
+          href: URL.createObjectURL(blob),
+          download: 'ledger.csv',
+        }).click();
+        showToast('CSV exported', 'ok');
+      }
+
+      // SIDEBAR
+      function toggleSb() {
+        const s = document.getElementById('sidebar'),
+          o = document.getElementById('sbOv'),
+          open = s.classList.toggle('open');
+        o.classList.toggle('open', open);
+      }
+      function closeSb() {
+        document.getElementById('sidebar').classList.remove('open');
+        document.getElementById('sbOv').classList.remove('open');
+      }
+
+      // TOAST
+      function showToast(msg, type = 'inf') {
+        const icons = { ok: 'I-checkC', err: 'I-alert', inf: 'I-info' };
+        const cls = { ok: 'tok', err: 'terr', inf: 'tinf' };
+        const el = document.createElement('div');
+        el.className = `toast ${cls[type] || 'tinf'}`;
+        el.innerHTML = ico(icons[type] || 'I-info', 15, 15) + msg;
+        document.getElementById('toastArea').appendChild(el);
+        setTimeout(() => el.remove(), 3200);
+      }
+
+      // INIT
+      seed();
+      buildDash();
+      syncDD();
+    </script>
+  </body>
+</html>
